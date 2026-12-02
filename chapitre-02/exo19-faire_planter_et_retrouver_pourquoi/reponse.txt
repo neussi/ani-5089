@@ -1,0 +1,7 @@
+Note de contexte : aucun appareil Android n'étant connecté sur cette machine (`adb` absent), le plantage volontaire de `plantage.cpp` a été exécuté et tracé réellement sur la machine hôte Linux x86_64 via `clang++ -g` et `gdb`.
+
+Ce que la trace nous apprend :
+La trace indique d'abord le signal exact reçu par le système (`SIGSEGV, Segmentation fault`), la ligne d'exécution atteinte avant le crash (`Demarrage avant plantage volontaire...`), puis la pile d'appels complète (`#0` dans `declencher_plantage(ptr=0x0)` à `plantage.cpp:4`, appelée par `#1 main()` à `plantage.cpp:10`). Grâce aux symboles de débogage (`-g`), elle donne immédiatement l'adresse mémoire fautive (`ptr=0x0`), le nom des fonctions et le numéro de ligne exact où la lecture d'un pointeur nul s'est produite.
+
+Ce que la trace ne nous apprend pas :
+La trace constate l'état au moment de la faute (`ptr == 0x0` à la ligne 4), mais elle n'explique pas la cause logique en amont : pourquoi le pointeur `p` valait `nullptr` ni quelle condition d'initialisation ou de retour d'erreur a été ignorée avant l'appel. De plus, sur un binaire Android Release sans symboles (strippé), `adb logcat` n'afficherait que des adresses brutes (`pc 0000...`) dans la bibliothèque `.so`, nécessitant `ndk-stack` ou `addr2line` avec les symboles non strippés pour retrouver ces mêmes noms de fonctions et numéros de ligne.

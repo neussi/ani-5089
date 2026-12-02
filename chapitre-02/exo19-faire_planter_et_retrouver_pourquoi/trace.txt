@@ -1,0 +1,17 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/x86_64-linux-gnu/libthread_db.so.1".
+Demarrage avant plantage volontaire...
+
+Program received signal SIGSEGV, Segmentation fault.
+0x000055555555516c in declencher_plantage (ptr=0x0) at chapitre-02/exo19-faire_planter_et_retrouver_pourquoi/plantage.cpp:4
+4	    return *ptr; // lecture volontaire d'un pointeur nul (SIGSEGV)
+#0  0x000055555555516c in declencher_plantage (ptr=0x0) at chapitre-02/exo19-faire_planter_et_retrouver_pourquoi/plantage.cpp:4
+#1  0x00005555555551b2 in main () at chapitre-02/exo19-faire_planter_et_retrouver_pourquoi/plantage.cpp:10
+Stack level 0, frame at 0x7fffffffd580:
+ rip = 0x55555555516c in declencher_plantage (chapitre-02/exo19-faire_planter_et_retrouver_pourquoi/plantage.cpp:4); saved rip = 0x5555555551b2
+ called by frame at 0x7fffffffd5b0
+ source language c++.
+ Arglist at 0x7fffffffd570, args: ptr=0x0
+ Locals at 0x7fffffffd570, Previous frame's sp is 0x7fffffffd580
+ Saved registers:
+  rbp at 0x7fffffffd570, rip at 0x7fffffffd578
