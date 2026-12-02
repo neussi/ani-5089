@@ -1,0 +1,6 @@
+Souris : 45
+Touche : 6
+Molette : 4
+EntreeSortie : 2
+Focus : 2
+Redimensionnement : 2

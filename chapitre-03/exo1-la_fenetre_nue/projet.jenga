@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+from Jenga import *
+
+NK = "/home/npe-tech/Documents/ENSPY/AIA5/Nkentseu"
+LIB = NK + "/Build/Lib/Debug-Linux"
+
+with workspace("FenetreNueWks", location="."):
+    configurations(["Debug", "Release"])
+
+    with project("FenetreNue"):
+        windowedapp()
+        language("C++")
+        cppdialect("C++17")
+        location(".")
+        files(["main.cpp"])
+
+        includedirs([
+            NK + "/Kernel/Runtime/NKWindow/src",
+            NK + "/Kernel/Runtime/NKEvent/src",
+            NK + "/Kernel/System/NKFileSystem/src",
+            NK + "/Kernel/System/NKTime/src",
+            NK + "/Kernel/System/NKLogger/src",
+            NK + "/Kernel/System/NKThreading/src",
+            NK + "/Kernel/Foundation/NKMath/src",
+            NK + "/Kernel/Foundation/NKContainers/src",
+            NK + "/Kernel/Foundation/NKMemory/src",
+            NK + "/Kernel/Foundation/NKCore/src",
+            NK + "/Kernel/Foundation/NKPlatform/src",
+        ])
+
+        links([
+            LIB + "/NKWindow.a",
+            LIB + "/NKEvent.a",
+            LIB + "/NKFileSystem.a",
+            LIB + "/NKTime.a",
+            LIB + "/NKLogger.a",
+            LIB + "/NKMath.a",
+            LIB + "/NKThreading.a",
+            LIB + "/NKContainers.a",
+            LIB + "/NKMemory.a",
+            LIB + "/NKCore.a",
+            LIB + "/NKPlatform.a",
+        ])
+
+        with filter("system:Linux"):
+            defines(["NKENTSEU_FORCE_WINDOWING_XLIB_ONLY"])
+            links(["pthread", "X11", "Xext", "Xrandr", "GL", "dl"])
+
+        with filter("system:Windows"):
+            links(["user32", "gdi32", "opengl32", "winmm"])
+
+        objdir("Build/Obj/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")
+        targetdir("Build/Bin/%{cfg.buildcfg}-%{cfg.system}/%{prj.name}")

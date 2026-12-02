@@ -1,0 +1,5 @@
+Dans `NkEventState.h`, `NkMouseInputState::OnRaw(rdx, rdy)` affecte `rawDeltaX = rdx; rawDeltaY = rdy;` en écrasant la valeur précédente, et `NkMouseInputState::BeginFrame()` ne remet à zéro que `frameDeltaX` et `frameDeltaY`, jamais `rawDeltaX` ni `rawDeltaY`.
+
+Deux différences nettes apparaissent entre `avant.txt` et `apres.txt` pour la même manipulation :
+1. À l'arrêt de la souris (images 4 à 6, puis 9 à 10) : dans `avant.txt`, `rawDeltaX` et `rawDeltaY` conservent indéfiniment la dernière valeur reçue (`5 1`, puis `-3 1`), ce qui ferait tourner la caméra en continu alors que la main est immobile. Dans `apres.txt`, l'accumulateur est remis à zéro à chaque image et affiche `0 0`.
+2. Lors d'un mouvement rapide produisant plusieurs événements bruts dans la même image (images 1, 2 et 7) : dans `avant.txt`, seul le dernier événement est gardé (`18 -4`, `14 2`, `-9 3`), perdant le premier déplacement. Dans `apres.txt`, l'accumulateur additionne tous les événements de l'image (`30 -7`, `39 8`, `-24 7`), restituant l'amplitude réelle du geste.
