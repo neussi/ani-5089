@@ -1,5 +1,5 @@
---- chapitre-11/exo9-le_champ_qui_decide/fabrique.cpp	2026-12-02 22:09:41.307707629 +0100
-+++ /tmp/fabrique_hmd.cpp	2026-12-02 22:10:17.493941589 +0100
+--- /home/npe-tech/Documents/ENSPY/AIA5/UE-ANI-IA-5049-CODER-POUR-LA-VR-XR-AR-III/chapitre-11/exo9-le_champ_qui_decide/fabrique.cpp	2026-12-02 22:12:44.712893425 +0100
++++ /tmp/fabrique_hmd.cpp	2026-12-02 22:13:36.792230141 +0100
 @@ -106,7 +106,7 @@
  
      nkxr::NkXrSessionDesc xrDesc;

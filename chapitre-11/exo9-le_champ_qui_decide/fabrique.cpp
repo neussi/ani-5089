@@ -126,11 +126,11 @@ int nkmain(const NkEntryState &state) {
         return 3;
     }
 
-    NkRendererConfig cfgMain = NkRendererConfig::For2D(devInfo.api, 960, 540);
+    NkRendererConfig cfgMain = NkRendererConfig::For2D(device->GetApi(), 960, 540);
     cfgMain.Enable(NK_SS_OFFSCREEN);
     NkRenderer *rEcran = NkRenderer::Create(device, cfgMain);
 
-    NkRendererConfig cfg3D = NkRendererConfig::ForGame(devInfo.api, 960, 540);
+    NkRendererConfig cfg3D = NkRendererConfig::ForGame(device->GetApi(), 960, 540);
     cfg3D.Disable(NK_SS_RENDER2D);
     cfg3D.Disable(NK_SS_TEXT);
     cfg3D.Disable(NK_SS_OVERLAY);
@@ -228,7 +228,7 @@ int nkmain(const NkEntryState &state) {
         xrSession->EndFrame(endInfo);
 
         ++frameIdx;
-        if (frameIdx == 10) {
+        if (frameIdx == 30) {
             cible->Capture(capturePath);
             tourne = false;
         }
