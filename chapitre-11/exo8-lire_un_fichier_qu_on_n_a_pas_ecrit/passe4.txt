@@ -1,0 +1,7 @@
+Fichier lu : Kernel/Runtime/NKXR/src/NKXR/NkXrSession.cpp (315 lignes)
+
+Decision 1 : Libérer les swapchains survivantes dans `NkXrSession::Destroy` tout en émettant un avertissement dans le journal (lignes 80-89). Ce que cela évite : cela évite une fuite mémoire si l'application oublie de détruire ses swapchains avant de fermer la session, tout en évitant de masquer silencieusement un bug de gestion de durée de vie dans le code applicatif.
+
+Decision 2 : Vérifier dans `NkXrSession::EndFrame` qu'aucune swapchain référencée par `info.projection` n'est encore marquée comme acquise (`sc->IsAcquired()`) avant de soumettre au backend (lignes 178-190). Ce que cela évite : cela évite un bug de synchronisation graphique qui se traduirait par un scintillement ou une corruption visuelle inexpliquée à l'écran, en le transformant en une erreur immédiate et nommable.
+
+Decision 3 : N'autoriser `SyncActions()` que lorsque le backend est dans l'état `NK_XR_STATE_FOCUSED` (lignes 255-260). Ce que cela évite : cela évite que l'application continue de recevoir et de traiter des clics ou des entrées manettes pendant qu'un menu système ou une autre application du casque détient le focus.

@@ -1,0 +1,8 @@
+Ce qui a change :
+Uniquement la ligne d'affectation du champ `xrDesc.backend` dans le descripteur de session de `fabrique.cpp` (`NK_XR_BACKEND_SIMULATOR` remplacé par `NK_XR_BACKEND_OPENXR`, comme le montre `diff.txt`). Le seul endroit du code qui lit ce champ est la fonction `CreerSessionDepuisChamp` dans `fabrique.cpp`. Lors de la seconde exécution (avec `NK_XR_BACKEND_OPENXR`), aucun casque ni runtime OpenXR n'étant disponible sur cette machine Linux (`[NKXR/OpenXR] Backend OpenXR non porte sur cette plateforme`), la fabrique a journalisé un avertissement et effectué un repli propre vers le backend simulateur, produisant `casque.png`.
+
+Ce qui n'a pas change :
+Tout le code applicatif et la boucle de rendu (`nkmain`, création de la fenêtre, initialisation `NKRHI`/`NKRenderer`, soumission de la scène 3D dans `SoumettreScene`, boucle `WaitFrame` → `BeginFrame` → `LocateViews` → `EndFrame`, et capture offscreen) sont restés strictement identiques d'une exécution à l'autre. Aucune condition sur le backend ne fuit dans la boucle de rendu, et les deux captures `simulateur.png` et `casque.png` montrent exactement la même scène.
+
+Ou je testerais si j'avais un casque :
+Sur une machine Windows ou directement sur un casque autonome Android (Quest) disposant d'un runtime OpenXR actif et de la liaison Vulkan (`NkXrSession::GetVulkanRequirements`, `GetVulkanPhysicalDevice` et `BindVulkan` déjà exposés par `NKXR`), en conservant strictement le même champ `xrDesc.backend = NK_XR_BACKEND_OPENXR` dans `fabrique.cpp` sans modifier le code métier de la scène ni la boucle de rendu.

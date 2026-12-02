@@ -1,0 +1,4 @@
+Fichier lu : Kernel/Runtime/NKXR/src/NKXR/NkXrSession.cpp (315 lignes)
+
+Ce que l'en-tete annonce :
+Ce fichier implémente la classe NkXrSession, qui sert d'enveloppe de contrôle autour du backend XR actif (simulateur ou OpenXR). Son rôle déclaré est de servir de garde-fou sur le cycle de vie de la session et sur la boucle de trame, tout en conservant la propriété des swapchains. L'en-tête insiste sur une règle précise : chaque refus ou transition illégale doit être explicitement journalisé plutôt qu'ignoré en silence, afin d'éviter les écarts de comportement entre le simulateur et un vrai casque.

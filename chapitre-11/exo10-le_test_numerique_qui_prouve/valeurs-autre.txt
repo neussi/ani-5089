@@ -1,0 +1,10 @@
+trame : 0, instant : 7616683, image : 0, x : -31, y : 1700
+trame : 1, instant : 7616683, image : 1, x : -31, y : 1700
+trame : 2, instant : 7616683, image : 0, x : -31, y : 1700
+trame : 3, instant : 7616683, image : 1, x : -31, y : 1700
+trame : 4, instant : 7616683, image : 0, x : -31, y : 1700
+trame : 5, instant : 7616683, image : 1, x : -31, y : 1700
+trame : 6, instant : 7616683, image : 0, x : -31, y : 1700
+trame : 7, instant : 7616683, image : 1, x : -31, y : 1700
+trame : 8, instant : 7616683, image : 0, x : -31, y : 1700
+trame : 9, instant : 7616683, image : 1, x : -31, y : 1700

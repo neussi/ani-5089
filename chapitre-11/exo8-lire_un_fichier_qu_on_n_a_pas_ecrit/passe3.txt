@@ -1,0 +1,9 @@
+Fichier lu : Kernel/Runtime/NKXR/src/NKXR/NkXrSession.cpp (315 lignes)
+
+Ma question : Comment une trame est-elle protégée contre une double ouverture ou une soumission d'image encore acquise entre WaitFrame, BeginFrame et EndFrame ?
+
+Le chemin que j'ai suivi :
+1. Dans `NkXrSession.h` (lignes 107), la classe maintient un booléen privé `mFrameOpen` initialisé à `false`.
+2. À l'appel de `WaitFrame(outState)` (lignes 153-159), le code vérifie d'abord `if (mFrameOpen)`. Si une trame précédente n'a pas été fermée, il journalise une erreur (`EndFrame manquant`) et retourne `false` sans appeler le backend. Sinon, il délègue à `mBackend->WaitFrame(outState)`.
+3. À l'appel de `BeginFrame()` (lignes 161-171), il vérifie de nouveau `if (mFrameOpen)` et refuse si une trame est déjà ouverte. Sinon, il appelle `mBackend->BeginFrame()` ; seulement si cet appel réussit, il passe `mFrameOpen = true` et retourne `true`.
+4. À l'appel de `EndFrame(info)` (lignes 173-193), il vérifie `if (!mFrameOpen)` et refuse si aucune trame n'est ouverte. Ensuite, si `info.projection != nullptr`, il parcourt les deux yeux (`NK_XR_EYE_COUNT`) et vérifie pour chaque swapchain référencée `sc->IsAcquired()`. Si une image est encore acquise (oubli de `ReleaseImage`), il journalise l'erreur avec l'indice de l'œil, remet `mFrameOpen = false` pour ne pas bloquer définitivement l'état, et retourne `false` sans appeler `mBackend->EndFrame(info)`. Si tout est relâché, il remet `mFrameOpen = false` et délègue finalement `mBackend->EndFrame(info)`.

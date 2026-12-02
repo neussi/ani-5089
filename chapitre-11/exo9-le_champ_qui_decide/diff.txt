@@ -1,0 +1,11 @@
+--- chapitre-11/exo9-le_champ_qui_decide/fabrique.cpp	2026-12-02 22:09:41.307707629 +0100
++++ /tmp/fabrique_hmd.cpp	2026-12-02 22:10:17.493941589 +0100
+@@ -106,7 +106,7 @@
+ 
+     nkxr::NkXrSessionDesc xrDesc;
+     xrDesc.window = &fenetre;
+-    xrDesc.backend = nkxr::NkXrBackendType::NK_XR_BACKEND_SIMULATOR;
++    xrDesc.backend = nkxr::NkXrBackendType::NK_XR_BACKEND_OPENXR;
+ 
+     bool repli = false;
+     nkxr::NkXrSession *xrSession = CreerSessionDepuisChamp(xrDesc, repli);

@@ -1,0 +1,11 @@
+Fichier lu : Kernel/Runtime/NKXR/src/NKXR/NkXrSession.cpp (315 lignes, interface exposée via NkXrSession.h)
+
+Ce que ce fichier expose :
+- Une fabrique de backend (`NkXrBackendFactory::Create` et `Destroy`) qui instancie et initialise le backend demandé (`NK_XR_BACKEND_SIMULATOR` ou `NK_XR_BACKEND_OPENXR`).
+- Le cycle de vie de la session : `Create`, `Destroy`, `Begin`, `End`, `RequestExit`, `PollEvent`, `GetSystemInfo`, `GetState`, ainsi que l'horloge statique `Now`.
+- La liaison graphique Vulkan pour un vrai casque : `GetVulkanRequirements`, `GetVulkanPhysicalDevice`, `BindVulkan`, `CreateHmdSwapchains` et `SubmitEyes`.
+- La boucle de trame : `WaitFrame`, `BeginFrame`, `EndFrame`.
+- Les requêtes de vues et d'espaces : `LocateViews`, `LocateSpace`.
+- La gestion des swapchains : `CreateSwapchain`, `DestroySwapchain`.
+- Le système d'actions, haptique et suivi des mains : `AttachActionSet`, `SyncActions`, `GetActionStateBool`, `GetActionStateFloat`, `GetActionStateVec2`, `LocateActionPose`, `ApplyHaptic`, `LocateHand`.
+- Les métriques et réglages d'affichage : `GetPerfMetrics`, `GetDisplayRefreshRates`, `GetDisplayRefreshRate`, `RequestDisplayRefreshRate`, `GetVisibilityMask`.

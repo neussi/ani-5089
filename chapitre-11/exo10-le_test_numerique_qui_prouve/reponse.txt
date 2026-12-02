@@ -1,0 +1,8 @@
+Les deux configurations comparees :
+La première exécution (`valeurs-sim.txt`) lance le test sans tête `test.cpp` directement sur le backend simulateur (`NK_XR_BACKEND_SIMULATOR`) avec la pose scriptée `NK_XR_SIM_POSE="0,0,0,1.7,0"`. La seconde exécution (`valeurs-autre.txt`, option `--openxr`) demande d'abord le backend casque (`NK_XR_BACKEND_OPENXR`), qui échoue proprement sous Linux sans casque connecté et déclenche le repli automatique vers le backend simulateur avec la même pose scriptée.
+
+Ce que ce test prouve :
+Ce test prouve que le cycle complet de session sans fenêtre (`Create` → `Begin` → 10 × [`WaitFrame` → `BeginFrame` → `LocateViews` → `AcquireImage`/`ReleaseImage` → `EndFrame`] → `RequestExit` → `End` → `Destroy`), la rotation des indices de swapchain (`0, 1, 0, 1...`) et le calcul de la pose d'œil gauche (`x = -31 mm` correspondant à `-IPD/2`, `y = 1700 mm`) produisent exactement les mêmes valeurs entières (écart `0`) après repli depuis OpenXR vers le simulateur. L'écart constant de `9 ms` sur `instant` s'explique par l'horloge monotone système (`NkChrono::Now()`), les deux processus ayant été lancés à 9 ms d'intervalle.
+
+Ce qu'il ne prouve pas :
+Ce test ne prouve pas le comportement d'un vrai runtime OpenXR matériel (ni la liaison Vulkan `BindVulkan`, ni la latence réelle de tracking ou de prédiction d'un casque physique), ni la qualité du rendu visuel à l'écran puisqu'il s'exécute sans fenêtre et sans soumission de géométrie GPU.
