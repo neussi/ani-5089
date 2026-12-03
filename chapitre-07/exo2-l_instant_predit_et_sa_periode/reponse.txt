@@ -1,0 +1,13 @@
+Ce qui est stable :
+Dans les vingt lignes a 72 Hz, l'ecart affiche sur chaque ligne (predit - maintenant = 13.889 ms) est rigoureusement invariable au millieme de milliseconde, mais cette stabilite apparente ne prouve rien : c'est une constante que notre propre code vient d'ajouter a maintenant. En revanche, l'intervalle reel entre deux debuts d'image consecutifs (maintenant_{n+1} - maintenant_n) oscille legerement d'une image a l'autre autour de 16.7 ms (par exemple 16.195 ms entre les deux premieres lignes, puis 17.014 ms, 16.491 ms, 16.319 ms, 17.474 ms) a cause du reveil du processus et du compositeur autour du balayage vertical, tout en gardant une moyenne tres stable sur 600 images. Quant a reel - predit, il est stable a cadence donnee mais change fortement des qu'on change MASALLE_HZ (de +0.070 ms a 60 Hz jusqu'a +8.319 ms a 120 Hz), parce que changer la variable d'environnement change la prediction sans changer le rythme physique de l'ecran.
+
+Un divisé par la cadence :
+Les quatre periodes imprimees par le programme verifient exactement la formule 1000 / hz en millisecondes : a 60 Hz, 1000 / 60 = 16.6666... ms, arrondi a 16.667 ms ; a 72 Hz, 1000 / 72 = 13.8888... ms, arrondi a 13.889 ms ; a 90 Hz, 1000 / 90 = 11.1111... ms, arrondi a 11.111 ms ; a 120 Hz, 1000 / 120 = 8.3333... ms, arrondi a 8.333 ms. A chaque doublement de cadence (de 60 Hz a 120 Hz), la periode ajoutee a maintenant est exactement divisee par deux (de 16.667 ms a 8.333 ms).
+
+La période de mon écran :
+Puisqu'a l'image n on predit predit_n = maintenant_n + periode et qu'a l'image n + 1 on mesure (maintenant_{n+1} - predit_n) = (maintenant_{n+1} - maintenant_n) - periode, la vraie periode moyenne entre deux images cadences par l'ecran vaut exactement periode + (reel - predit). Le calcul sur les quatre mesures donne la meme valeur :
+- a 60 Hz  : 16.667 + 0.070 = 16.737 ms (soit 59.75 Hz) ;
+- a 72 Hz  : 13.889 + 2.882 = 16.771 ms (soit 59.63 Hz) ;
+- a 90 Hz  : 11.111 + 5.542 = 16.653 ms (soit 60.05 Hz) ;
+- a 120 Hz :  8.333 + 8.319 = 16.652 ms (soit 60.05 Hz).
+La moyenne de ces quatre sommes vaut 16.703 ms, ce qui correspond a une frequence d'ecran de 1000 / 16.703 = 59.87 Hz — en accord direct avec les 59.96 Hz (periode 16.678 ms) de ma dalle.

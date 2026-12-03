@@ -1,0 +1,7 @@
+latence 0 ms : avec 0.1500 deg (max 0.5293), sans 1.3845 deg (max 4.9061)
+latence 10 ms : avec 0.4513 deg (max 1.5851), sans 2.7692 deg (max 9.7887)
+latence 20 ms : avec 0.9021 deg (max 3.1462), sans 4.1538 deg (max 14.6597)
+latence 40 ms : avec 1.5004 deg (max 5.1917), sans 5.5384 deg (max 19.4610)
+latence 80 ms : avec 4.1518 deg (max 13.9348), sans 9.6923 deg (max 33.5305)
+sans borne : echantillon a 1.1944 s, horizon 888.89 ms, predit -4.47 deg, vrai 90.00 deg
+avec borne : echantillon a 1.1944 s, horizon 100.00 ms, predit 78.19 deg, vrai 90.00 deg
