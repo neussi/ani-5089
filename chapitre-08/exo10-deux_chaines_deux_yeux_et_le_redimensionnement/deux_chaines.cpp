@@ -291,8 +291,10 @@ int nkmain(const NkEntryState &state) {
                 texG.id = static_cast<decltype(texG.id)>(chaineGauche->GetImageNative(soumiseG));
                 TexHandleType texD{};
                 texD.id = static_cast<decltype(texD.id)>(chaineDroite->GetImageNative(soumiseD));
+                r2d->Begin(cmd, eyeW * 2, eyeH);
                 r2d->DrawImage(texG, { 0.f, 0.f, static_cast<float32>(eyeW), static_cast<float32>(eyeH) });
                 r2d->DrawImage(texD, { static_cast<float32>(eyeW), 0.f, static_cast<float32>(eyeW), static_cast<float32>(eyeH) });
+                r2d->End();
             }
 
             rEcran->Present();

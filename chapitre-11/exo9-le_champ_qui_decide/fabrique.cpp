@@ -216,7 +216,9 @@ int nkmain(const NkEntryState &state) {
             }
 
             if (auto *r2d = rEcran->GetRender2D()) {
+                r2d->Begin(cmd, 960, 540);
                 r2d->DrawImage(cible->GetColorResult(), { 0.f, 0.f, 960.f, 540.f });
+                r2d->End();
             }
 
             rEcran->Present();

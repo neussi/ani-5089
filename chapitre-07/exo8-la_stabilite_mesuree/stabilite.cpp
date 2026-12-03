@@ -111,7 +111,7 @@ int nkmain(const NkEntryState &state) {
     cfg.title = "Ma salle - Stabilite";
     cfg.width = 1280;
     cfg.height = 720;
-    cfg.centered = false;
+    cfg.centered = true;
     cfg.vsync = true;
 
     NkWindow fenetre(cfg);
@@ -226,8 +226,10 @@ int nkmain(const NkEntryState &state) {
             if (auto *graph = renderer->GetRenderGraph()) graph->Execute(cmd);
 
             if (auto *r2d = rEcran->GetRender2D()) {
+                r2d->Begin(cmd, devInit.width, devInit.height);
                 r2d->DrawImage(cible->GetColorResult(),
                                { 0.f, 0.f, static_cast<float32>(devInit.width), static_cast<float32>(devInit.height) });
+                r2d->End();
             }
             rEcran->Present();
             rEcran->EndFrame();

@@ -164,8 +164,10 @@ int nkmain(const NkEntryState &state) {
             }
 
             if (auto *r2d = rEcran->GetRender2D()) {
+                r2d->Begin(cmd, kWinW, kWinH);
                 r2d->DrawImage(cible->GetColorResult(),
                                { 0.f, 0.f, static_cast<float32>(kWinW), static_cast<float32>(kWinH) });
+                r2d->End();
             }
 
             rEcran->Present();

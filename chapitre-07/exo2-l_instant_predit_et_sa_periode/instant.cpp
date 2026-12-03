@@ -30,33 +30,63 @@ namespace {
 const float32 kPiece = 4.00f;
 const float32 kPlafond = 2.50f;
 const float32 kMur = 0.10f;
+const float32 kPorteL = 0.90f;
+const float32 kPorteH = 2.00f;
+const float32 kFenL = 1.20f;
+const float32 kFenH = 1.00f;
+const float32 kFenY = 1.40f;
+const float32 kTableL = 1.20f;
+const float32 kTableP = 0.80f;
+const float32 kTableH = 0.75f;
 const float32 kDemi = kPiece * 0.5f;
 const float32 kYeux = 1.70f;
 
 void Pave(NkRender3D *r3d, NkMeshSystem *meshes, const NkVec3f &centre,
-          const NkVec3f &taille, const NkVec3f &teinte) {
+          const NkVec3f &taille, const NkVec3f &teinte, float32 rugosite = 1.f) {
     NkDrawCall3D dc;
     dc.mesh = meshes->GetCube();
     dc.transform = NkMat4f::Translate(centre) * NkMat4f::Scale(taille);
     dc.aabb = { centre - taille * 0.5f, centre + taille * 0.5f };
     dc.tint = teinte;
+    dc.metallic = 0.f;
+    dc.roughness = rugosite;
     r3d->Submit(dc);
 }
 
 void SoumettreLaSalle(NkRender3D *r3d, NkMeshSystem *meshes) {
+    const NkVec3f grisMur = { 0.72f, 0.70f, 0.66f };
+    const NkVec3f grisSol = { 0.38f, 0.36f, 0.34f };
+    const NkVec3f bois = { 0.55f, 0.38f, 0.22f };
+    const NkVec3f vitre = { 0.75f, 0.85f, 0.92f };
+
     NkDrawCall3D sol;
     sol.mesh = meshes->GetPlane();
     sol.transform = NkMat4f::Scale({ kPiece, 1.f, kPiece });
     sol.aabb = { { -kDemi, 0.f, -kDemi }, { kDemi, 0.f, kDemi } };
     sol.castShadow = false;
-    sol.tint = { 0.38f, 0.36f, 0.34f };
+    sol.tint = grisSol;
+    sol.roughness = 1.f;
     r3d->Submit(sol);
+
     const float32 yMur = kPlafond * 0.5f, bord = kDemi + kMur * 0.5f;
-    const NkVec3f gris = { 0.72f, 0.70f, 0.66f };
-    Pave(r3d, meshes, { 0.f, yMur, -bord }, { kPiece, kPlafond, kMur }, gris);
-    Pave(r3d, meshes, { 0.f, yMur, bord }, { kPiece, kPlafond, kMur }, gris);
-    Pave(r3d, meshes, { -bord, yMur, 0.f }, { kMur, kPlafond, kPiece }, gris);
-    Pave(r3d, meshes, { bord, yMur, 0.f }, { kMur, kPlafond, kPiece }, gris);
+    Pave(r3d, meshes, { 0.f, yMur, -bord }, { kPiece, kPlafond, kMur }, grisMur);
+    Pave(r3d, meshes, { 0.f, yMur, bord }, { kPiece, kPlafond, kMur }, grisMur);
+    Pave(r3d, meshes, { -bord, yMur, 0.f }, { kMur, kPlafond, kPiece }, grisMur);
+    Pave(r3d, meshes, { bord, yMur, 0.f }, { kMur, kPlafond, kPiece }, grisMur);
+    Pave(r3d, meshes, { 0.f, kPlafond + kMur * 0.5f, 0.f }, { kPiece, kMur, kPiece }, grisMur);
+    Pave(r3d, meshes, { -0.70f, kPorteH * 0.5f, -kDemi + 0.02f }, { kPorteL, kPorteH, 0.04f }, bois, 0.6f);
+    Pave(r3d, meshes, { -kDemi + 0.02f, kFenY, -0.90f }, { 0.04f, kFenH, kFenL }, vitre, 0.15f);
+    Pave(r3d, meshes, { -kDemi + 0.02f, kFenY, 0.90f }, { 0.04f, kFenH, kFenL }, vitre, 0.15f);
+
+    const float32 tx = 0.60f, tz = 0.70f, ep = 0.05f;
+    Pave(r3d, meshes, { tx, kTableH - ep * 0.5f, tz }, { kTableL, ep, kTableP }, bois, 0.5f);
+    const float32 pied = 0.06f, hp = kTableH - ep;
+    for (int i = 0; i < 4; ++i) {
+        const float32 dx = ((i & 1) ? 1.f : -1.f) * (kTableL * 0.5f - pied);
+        const float32 dz = ((i & 2) ? 1.f : -1.f) * (kTableP * 0.5f - pied);
+        Pave(r3d, meshes, { tx + dx, hp * 0.5f, tz + dz }, { pied, hp, pied }, bois, 0.6f);
+    }
+    Pave(r3d, meshes, { -1.10f, 0.50f, 1.20f }, { 1.f, 1.f, 1.f }, { 0.85f, 0.80f, 0.30f }, 0.8f);
 }
 
 uint64 EnvU64(const char *nom, uint64 defaut) {
@@ -78,7 +108,7 @@ int nkmain(const NkEntryState &state) {
     cfg.title = "Ma salle - Instant predit";
     cfg.width = 1280;
     cfg.height = 720;
-    cfg.centered = false;
+    cfg.centered = true;
     cfg.vsync = true;
 
     NkWindow fenetre(cfg);
@@ -177,9 +207,12 @@ int nkmain(const NkEntryState &state) {
             cd.up = { 0.f, 1.f, 0.f };
             cd.fovY = 70.f;
             cd.aspect = static_cast<float32>(devInit.width) / static_cast<float32>(devInit.height);
+            cd.nearPlane = 0.05f;
+            cd.farPlane = 100.f;
             NkSceneContext sctx;
             sctx.camera = NkCamera3D(cd);
             sctx.time = static_cast<float32>(image) / 60.f;
+            r3d->SetIBLStrength(0.35f);
 
             NkLightDesc soleil;
             soleil.type = NkLightType::NK_DIRECTIONAL;
@@ -194,8 +227,10 @@ int nkmain(const NkEntryState &state) {
             if (auto *graph = renderer->GetRenderGraph()) graph->Execute(cmd);
 
             if (auto *r2d = rEcran->GetRender2D()) {
+                r2d->Begin(cmd, devInit.width, devInit.height);
                 r2d->DrawImage(cible->GetColorResult(),
                                { 0.f, 0.f, static_cast<float32>(devInit.width), static_cast<float32>(devInit.height) });
+                r2d->End();
             }
             rEcran->Present();
             rEcran->EndFrame();
