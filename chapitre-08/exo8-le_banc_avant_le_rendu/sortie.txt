@@ -1,0 +1,15 @@
+=== Banc de la chaine d'echange (sans fenetre, sans GPU) ===
+Init(3) : OK
+
+--- 6 tours sur un anneau de 3 images ---
+Tour 1 : Acquire=OK (index=0, handle=1001) -> Release=OK -> DerniereRelachee=0
+Tour 2 : Acquire=OK (index=1, handle=1002) -> Release=OK -> DerniereRelachee=1
+Tour 3 : Acquire=OK (index=2, handle=1003) -> Release=OK -> DerniereRelachee=2
+Tour 4 : Acquire=OK (index=0, handle=1001) -> Release=OK -> DerniereRelachee=0
+Tour 5 : Acquire=OK (index=1, handle=1002) -> Release=OK -> DerniereRelachee=1
+Tour 6 : Acquire=OK (index=2, handle=1003) -> Release=OK -> DerniereRelachee=2
+
+--- Epreuve des trois refus ---
+1) Double emprunt : 1er Acquire=OK (index=0), 2e Acquire=REFUSE
+2) Rendre sans emprunt : Release=REFUSE
+3) Chaine trop grande Init(5) (max=4) : REFUSE

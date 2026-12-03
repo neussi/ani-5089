@@ -1,0 +1,9 @@
+REDIMENSIONNE fenetre -> 1024x576 (oeil 512x576)
+DETRUIT chaine oeil_gauche
+DETRUIT cibles hors ecran oeil_gauche
+DETRUIT chaine oeil_droit
+DETRUIT cibles hors ecran oeil_droit
+RECREE chaine oeil_gauche (512x576, 3 images)
+REENREGISTRE poignees oeil_gauche (3 images)
+RECREE chaine oeil_droit (512x576, 3 images)
+REENREGISTRE poignees oeil_droit (3 images)

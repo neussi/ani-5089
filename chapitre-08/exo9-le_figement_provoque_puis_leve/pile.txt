@@ -1,0 +1,30 @@
+Breakpoint 1 at 0xa3a17: file /home/npe-tech/Documents/ENSPY/AIA5/Nkentseu/Kernel/Runtime/NKRHI/src/NKRHI/Vulkan/NkVulkanDevice.cpp, line 2404.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/x86_64-linux-gnu/libthread_db.so.1".
+[New Thread 0x7fffe7bff6c0 (LWP 424651)]
+[New Thread 0x7fffea3ff6c0 (LWP 424652)]
+[New Thread 0x7fffe91556c0 (LWP 424654)]
+[New Thread 0x7fffe89546c0 (LWP 424655)]
+[New Thread 0x7fffe6bfd6c0 (LWP 424676)]
+[New Thread 0x7fffe63fc6c0 (LWP 424677)]
+[New Thread 0x7fffe5bfb6c0 (LWP 424678)]
+[New Thread 0x7fffe53fa6c0 (LWP 424679)]
+[New Thread 0x7fffe4bf96c0 (LWP 424680)]
+[New Thread 0x7fffbffff6c0 (LWP 424681)]
+[New Thread 0x7fffbf7fe6c0 (LWP 424682)]
+[New Thread 0x7fffbeffd6c0 (LWP 424683)]
+[New Thread 0x7fffbe7fc6c0 (LWP 424684)]
+[New Thread 0x7fffbdffb6c0 (LWP 424685)]
+[New Thread 0x7fffbd7fa6c0 (LWP 424686)]
+] [NkRendererImpl.cpp:227 in Initialize] -> [NkRendererImpl]  step 7: InitShadow
+Thread 1 "exo9_vk_dbg" hit Breakpoint 1, nkentseu::NkVulkanDevice::BeginFrame (this=0x5555569a29e0, frame=...) at /home/npe-tech/Documents/ENSPY/AIA5/Nkentseu/Kernel/Runtime/NKRHI/src/NKRHI/Vulkan/NkVulkanDevice.cpp:2404
+2404			vkWaitForFences(mDevice, 1, &fd.inFlightFence, VK_TRUE, UINT64_MAX);
+[Switching to thread 1 (Thread 0x7ffff7cadec0 (LWP 424628))]
+#0  nkentseu::NkVulkanDevice::BeginFrame (this=0x5555569a29e0, frame=...) at /home/npe-tech/Documents/ENSPY/AIA5/Nkentseu/Kernel/Runtime/NKRHI/src/NKRHI/Vulkan/NkVulkanDevice.cpp:2404
+2404			vkWaitForFences(mDevice, 1, &fd.inFlightFence, VK_TRUE, UINT64_MAX);
+#0  nkentseu::NkVulkanDevice::BeginFrame (this=0x5555569a29e0, frame=...) at /home/npe-tech/Documents/ENSPY/AIA5/Nkentseu/Kernel/Runtime/NKRHI/src/NKRHI/Vulkan/NkVulkanDevice.cpp:2404
+#1  0x000055555562dd0a in nkentseu::renderer::NkRendererImpl::BeginFrame (this=0x5555569b4940) at /home/npe-tech/Documents/ENSPY/AIA5/Nkentseu/Kernel/Runtime/NKRenderer/src/NKRenderer/Core/NkRendererImpl.cpp:1847
+#2  0x00005555555e1ff0 in nkmain (state=...) at /home/npe-tech/Documents/ENSPY/AIA5/UE-ANI-IA-5049-CODER-POUR-LA-VR-XR-AR-III/chapitre-08/exo9-le_figement_provoque_puis_leve/cible.cpp:129
+#3  0x00005555555e15d6 in main (argc=1, argv=<optimized out>) at /home/npe-tech/Documents/ENSPY/AIA5/Nkentseu/Kernel/Runtime/NKWindow/src/NKWindow/EntryPoints/NkXLib.h:40
+Kill the program being debugged? (y or n) [answered Y; input not from terminal]
+[Inferior 1 (process 424628) killed]
