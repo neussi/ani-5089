@@ -1,0 +1,8 @@
+Ce qui etait double :
+Dans la version fautive (en commentaire dans trame.cpp et relevee dans avant.txt), la boucle des deux yeux (for e = 0 .. NK_XR_EYE_COUNT - 1) englobait toute la trame au lieu du seul rendu par oeil : la mise a jour physique de la scene MettreAJourLaScene(etat, dt) ainsi que la preparation commune de l'eclairage tournaient deux fois par trame stereo (compteur scene : 2 sur chacune des vingt trames), alors que ni l'avancement du monde ni le soleil ne dependent du point de vue.
+
+Ce que la correction a rendu :
+En sortant MettreAJourLaScene(etat, dt) et ConstruireSoleilCommun() hors de la boucle pour ne laisser dans la boucle que RendreOeil(e), le compteur passe de scene : 2 a scene : 1 sur les vingt trames de apres.txt, stabilisant aussi le temps GPU autour de 14,1 ms au lieu des pointes initiales a 19,5 ms. Surtout, la simulation retrouve sa vraie vitesse physique : a 1,50 m/s et 60 Hz (25 mm par trame), le cube parcourt desormais 500 mm en vingt trames (position : 25 a la trame 1, 500 a la trame 20) au lieu de 1000 mm dans avant.txt (position : 50 a la trame 1, 1000 a la trame 20), sans jamais commettre l'erreur de diviser dt par deux qui inscrirait la stereo en dur dans le code et ralentirait tout de moitie en mono.
+
+Comment je l'ai vu sans mesurer :
+Meme sans ouvrir les compteurs GPU ou CPU, le defaut sautait aux yeux directement dans la fenetre et sur la capture avant.png : le cube orange glissait deux fois trop vite sur la table et avait deja franchi le repere vert des 500 mm pour atteindre le bord droit du plateau (+1000 mm) au bout de vingt trames, avec en prime un leger decalage temporel entre l'oeil gauche et l'oeil droit puisque l'objet avancait encore d'un pas dt entre le dessin des deux yeux.

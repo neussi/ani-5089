@@ -1,0 +1,8 @@
+Ce qui m'a etonne :
+En observant Ma salle avec la pose figee dans avec.png, les murs lateraux, le sol et le plateau de la table presentent un fin striage regulier (vertical sur les parois, horizontal sur le plancher et la table), accompagne d'un assombrissement granuleux au pied du cube orange et dans les angles des murs, alors que la geometrie de la piece n'est composee que de paves lisses de couleur uniforme.
+
+Le poste que j'ai coupe :
+Sans recompiler le programme (interrupteurs.cpp expose deux interrupteurs dynamiques actionnables au lancement par MASALLE_OMBRES / MASALLE_POST et a chaud par les touches F1 pour les ombres et F2 pour le post-traitement), j'ai coupe l'interrupteur du post-traitement (qui desactive les passes ecran SSAO, bloom et FXAA via SetPostConfig et FlushGraphRebuilds, tout en gardant exactement la meme pose et les memes lumieres) pour capturer sans.png.
+
+Ce que la comparaison a montre :
+La comparaison directe entre avec.png et sans.png a pose identique prouve que la cause n'est ni dans le maillage de la salle, ni dans les normales, ni dans l'eclairage direct, mais dans un effet espace-ecran du post-traitement, precisement la passe d'occultation ambiante (SSAO) dont le motif d'echantillonnage projete sur la profondeur engendre ces bandes periodiques sur les grandes surfaces planes. En une seule execution sans recompilation, l'interrupteur a isole la cause reelle dans le pipeline d'effets ecran plutot que dans le code de la scene, et montre au passage qu'en VR autonome couper cet effet couteux par pixel elimine l'artefact tout en liberant du budget GPU pour la resolution.
