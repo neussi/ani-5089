@@ -1,0 +1,8 @@
+image | saisir (courant change actif) | tirer (courant change actif) | menu (courant change actif)
+------+-------------------------------+------------------------------+----------------------------
+  1   |   non     non    oui          |   non     non    oui         |   non     non    non
+  2   |   oui     oui    oui          |   non     non    oui         |   non     non    non
+  3   |   oui     non    oui          |   oui     oui    oui         |   non     non    non
+  4   |   oui     non    oui          |   non     oui    oui         |   non     non    non
+  5   |   non     oui    oui          |   non     non    oui         |   non     non    non
+  6   |   non     non    oui          |   non     non    oui         |   non     non    non
