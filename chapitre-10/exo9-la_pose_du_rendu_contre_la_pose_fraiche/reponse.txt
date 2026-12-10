@@ -1,0 +1,8 @@
+Ce que la couche dit vraiment :
+La pose placee dans chaque vue de NkXrLayerProjection ne repond pas a la question « ou se trouve la tete maintenant ? », mais a la question « depuis quelle pose exacte cette texture a-t-elle ete dessinee ? ». C'est un horodatage spatial solidaire des pixels de la swapchain : si les matrices de vue/projection ont ete construites avec vuesRendu, alors l'image contient le monde vu depuis vuesRendu, quoi qu'ait fait la tete ensuite pendant l'execution des passes GPU.
+
+Ce que le compositeur en fait :
+Juste avant d'allumer les pixels de la dalle (a l'instant reel d'affichage), le compositeur du casque lit une derniere fois les capteurs inertiels pour obtenir la pose reelle de la tete reel, puis calcule l'ecart de rotation reel - soumis par rapport a la pose inscrite dans la couche. Il applique alors une reprojection (timewarp) qui decale l'image de reel - soumis : l'image dessinee depuis rendu parait ainsi vue depuis rendu + (reel - soumis), ce qui annule exactement le retard de rendu lorsque soumis == rendu (dans rendu.png, le pilier bleu reste verrouille pile sur la mire verte du monde).
+
+Pourquoi la pose fraiche ne corrige rien :
+Si l'application redemande une pose fraiche juste avant EndFrame et la met dans la couche (soumis == reel), elle ment au compositeur en lui faisant croire que les pixels ont deja ete dessines depuis la nouvelle position de la tete. Le compositeur calcule alors une correction reel - soumis = 0 et n'applique aucune reprojection : il subsiste a l'ecran toute l'erreur accumulee entre le debut du rendu et l'affichage (AVEC = rendu - reel = SANS), ce qui fait glisser la scene avec la tete a chaque mouvement comme on l'observe nettement dans fraiche.png ou le pilier bleu decroche de la mire verte.

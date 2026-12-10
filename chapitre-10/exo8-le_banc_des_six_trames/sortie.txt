@@ -1,0 +1,8 @@
+image | on rend | couches soumises | index d'image | lacet tete (deg) | fin de trame
+------+---------+------------------+---------------+------------------+-------------
+  1   |   oui   |        1         |       0       |       1.0        |     oui
+  2   |   oui   |        1         |       1       |       2.0        |     oui
+  3   |   non   |        0         |       -       |       3.0        |     oui
+  4   |   non   |        0         |       -       |       4.0        |     oui
+  5   |   oui   |        1         |       2       |       5.0        |     oui
+  6   |   oui   |        1         |       0       |       6.0        |     oui
