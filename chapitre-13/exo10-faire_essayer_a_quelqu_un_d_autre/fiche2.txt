@@ -1,0 +1,14 @@
+Reglages choisis :
+Profil de la personne : voisin de chambre habitue aux jeux de tir sur ecran plat mais n'ayant pas ecrit une ligne de l'application. Apres degagement des obstacles au sol et rappel explicite avant le lancement qu'il devait s'arreter sans se justifier a la moindre gene, il a modifie sur l'ecran d'accueil tous les defauts prudents pour choisir : deplacement continu (2,5 m/s), rotation continue, crans inactifs (angle laisse a 30 degres) et vignettage desactive.
+
+Duree de l'essai :
+1 minute 45 secondes : en restant debout a cote de lui, j'ai remarque qu'il cessait brusquement de parler et que ses gestes de main ralentissaient ; j'ai interrompu l'essai immediatement sur ce premier signe, avant meme qu'il ne demande d'arreter, puis j'ai attendu qu'il soit assis au calme pour poser les trois questions.
+
+Note de 1 a 10 :
+3 / 10 (bouffee de chaleur et debut d'ecoeurement apparus en moins de deux minutes).
+
+Le plus desagreable :
+La sensation que toute la piece partait en vrille autour de lui lorsqu'il combinait marche avant et rotation continue a la manette sans vignettage.
+
+A quel moment precis :
+A 1 minute 35 secondes exactement, au moment ou il avancait en ligne droite le long de la table vers la porte ouverte tout en poussant simultanement la commande de rotation continue vers la droite pour regarder le coin de la piece derriere son epaule : la composition d'une translation et d'un pivot continu plein champ a declenche le malaise en quelques secondes.

@@ -1,0 +1,5 @@
+Ce que l'utilisateur sent avec le seuillage :
+Avec un simple seuillage, tant que le pouce effleure le manche dans la zone morte rien ne bouge, puis, a l'instant exact ou il franchit le seuil, le monde demarre d'un coup sec comme si on le poussait dans le dos : l'utilisateur encaisse un a-coup visuel inattendu que son oreille interne ne confirme pas, et il lui devient impossible d'avancer tout doucement pour s'approcher d'une table ou ajuster sa position d'un pas prudent sans osciller par saccades entre l'arret complet et une marche deja rapide.
+
+Pourquoi je retire la zone morte :
+En retirant la zone morte avant de remettre la course restante a l'echelle, j'elimine la derive involontaire d'un manche relache tout en faisant repartir la vitesse continument depuis l'immobilité : l'utilisateur retrouve un dosage fin et progressif sous le pouce dès la sortie du point mort, peut amorcer ou interrompre sa marche sans sursaut visuel, et conserve une correspondance douce et previsible entre l'effort de son doigt et le glissement du monde.
