@@ -1,6 +1,6 @@
-Before: 94
+Avant : 170
 
-After: 63
+Après : 46
 
-Counting:
-J'ai compté l'ensemble des lignes de code source C++ effectives nécessaires pour déclarer la géométrie de la pièce, calculer les décalages de hauteur de chaque centre et instancier les matrices de transformation des objets (murs, ouvertures, plateau, pieds et objet posé). J'ai exclu du décompte les lignes vides d'espacement, les commentaires explicatifs et les déclarations génériques des structures de base (NkVec3f, NkMat4f). L'introduction des deux fonctions factorise le calcul systématique de la demi-hauteur et la composition Translate * Scale, éliminant 31 lignes répétitives et sources d'erreurs d'inattention.
+Comptage :
+Le comptage a été effectué selon la même règle exacte avant et après : uniquement les lignes de code C++ non vides et hors commentaires consacrées à la construction et à la soumission des 17 éléments géométriques de la scène (sol, plafond, 4 murs, porte, 2 fenêtres, plateau, 4 pieds, caisse au sol et 2 objets sur la table), définitions des fonctions d'aide comprises, en laissant de côté l'initialisation de la fenêtre, du périphérique, du renderer, des événements et de la caméra. Avant factorisation, chaque objet écrit en bloc explicite NkDrawCall3D (création, maillage, calcul de demi-hauteur et composition Translate * Scale, boîte englobante, teinte, rugosité, ombre, Submit et accolades) demande 10 lignes, soit 17 x 10 = 170 lignes. Après réécriture dans poser.cpp, les définitions de PoserAuSol (3 lignes), PoserSurTable (3 lignes), la fonction locale de soumission et les 17 appels totalisent exactement 46 lignes.

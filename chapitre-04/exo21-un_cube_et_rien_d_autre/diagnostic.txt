@@ -1,13 +1,17 @@
-Lines:
-    NkDrawCall3D cubeDrawCall;
-    cubeDrawCall.mesh = meshCube;
-    cubeDrawCall.transform = cubeTransform;
-    cubeDrawCall.tint = {1.0f, 1.0f, 1.0f};
-    cubeDrawCall.aabb = {
-        {cubePos.x - 0.5f, cubePos.y - 0.5f, cubePos.z - 0.5f},
-        {cubePos.x + 0.5f, cubePos.y + 0.5f, cubePos.z + 0.5f}
-    };
-    r3d->Submit(cubeDrawCall);
+Lignes :
+        const NkVec3f directionVue = (camCible - camPos).Normalized();
+        const NkVec3f posCube = camPos + directionVue * 2.0f;
 
-Cause:
-Une boîte englobante (AABB) non renseignée dans NkDrawCall3D. Par défaut, la structure NkAABB dans le moteur Nkentseu est initialisée à vide (min = +1e30, max = -1e30). Lors de la passe de visibilité géométrique, le frustum culling de NkRender3D teste l'intersection entre les plans du frustum de la caméra et l'AABB de chaque drawcall via TestAABB. Comme l'AABB non initialisée est inversée/vide, le renderer conclut que l'objet est en dehors de la pyramide de vue et l'écarte silencieusement du rendu (le moteur journalise dans app.log : "bilan etendues : 1 non renseignee(s)"). En renseignant explicitement les bornes réelles de l'AABB en coordonnées monde (cubePos ± 0.5), le test d'inclusion dans le frustum est validé et le cube apparaît immédiatement au centre de l'écran à 2 mètres de la caméra.
+        NkDrawCall3D appelCube;
+        appelCube.mesh = maillageCube;
+        appelCube.transform = NkMat4f::Translate(posCube)
+                            * NkMat4f::RotationY(NkAngle::FromDeg(32.f))
+                            * NkMat4f::Scale({1.f, 1.f, 1.f});
+        appelCube.tint = {1.f, 1.f, 1.f};
+        appelCube.roughness = 0.55f;
+        appelCube.metallic = 0.0f;
+        appelCube.aabb = NkAABB::Unit().Transformed(appelCube.transform);
+        rendu3d->Submit(appelCube);
+
+Cause :
+Une boîte englobante non renseignée (le champ aabb du NkDrawCall3D). Par défaut, NkAABB est initialisé inversé (min = +1e30, max = -1e30). Lorsque l'on soumet appelCube sans remplir appelCube.aabb, Submit ne signale aucune erreur mais le test d'élimination hors champ (NkFrustum::TestAABB) échoue sur cette boîte inversée : le cube est écarté en silence, l'écran reste entièrement sombre et rendu3d->GetCullStats().aabbNonRenseignee monte à 1. En parcourant la liste de contrôle et en calculant appelCube.aabb en coordonnées du monde à partir de la boîte unitaire transformée par appelCube.transform (NkAABB::Unit().Transformed(appelCube.transform)), le cube blanc éclairé s'affiche entier à deux mètres devant la caméra.

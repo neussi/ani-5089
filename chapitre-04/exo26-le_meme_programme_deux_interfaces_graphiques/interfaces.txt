@@ -1,10 +1,9 @@
-First: OpenGL 85.21 ms
+Première : Vulkan 46.72 ms
 
-Second: Software 128.80 ms
+Seconde : Software 92.06 ms
 
-Differences:
-Sur le plan visuel, la première interface (OpenGL) bénéficie de l'accélération matérielle complète de la carte graphique,
-avec une synchronisation matérielle rapide et un temps de calcul de seulement 85.21 ms par trame.
-À l'inverse, la seconde interface (Software) effectue la rastérisation et les calculs de pixels sur le processeur (CPU),
-ce qui entraîne un coût temporel nettement supérieur (128.80 ms par image),
-tout en produisant une scène géométriquement identique avec un filtrage adapté.
+Différences :
+Entre premiere.png (Vulkan, sur carte graphique) et seconde.png (Software, rastérisation sur processeur), la géométrie, le cadrage et la direction des ombres sont identiques, mais trois différences visuelles nettes apparaissent à l'image :
+1. Éclairage ambiant des murs : dans premiere.png, l'éclairage d'environnement (IBL) éclaire les deux murs du coin en gris-taupe lisible ; dans seconde.png, le rendu logiciel n'applique pas cette irradiance cubemap GPU et laisse les parois hors soleil en gris anthracite très sombre.
+2. Réponse photométrique et saturation des surfaces horizontales : dans premiere.png, le modèle PBR conserve l'énergie diffuse (le sol demeure beige, le plateau brun-orangé et le dessus de la caisse ocre) ; dans seconde.png, le calcul diffus simplifié écrête sous le soleil direct, faisant virer le sol au blanc pur et le dessus du plateau ainsi que celui de la caisse au jaune très clair.
+3. Bord des ombres portées et silhouettes : dans premiere.png, les contours de l'ombre sous la table et près de la caisse présentent une pénombre filtrée et continue (PCF/PCSS matériel), tandis que dans seconde.png la frontière de l'ombre affiche des marches d'escalier pixelisées issues de l'échantillonnage discret de la carte d'ombres sur processeur, avec un crénelage plus sec le long des arêtes obliques du plateau.

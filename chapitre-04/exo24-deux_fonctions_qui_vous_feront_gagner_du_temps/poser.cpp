@@ -1,24 +1,24 @@
 // =============================================================================
-// Exercice 24 : Deux fonctions qui vous feront gagner du temps
-// UE-ANI-IA-5049 — Coder pour la VR, XR et AR III
-// Implémentation réelle avec le moteur Nkentseu (NKWindow, NKRHI, NKRenderer)
+// Chapitre 04 — Exercice 24 : Deux fonctions qui vous feront gagner du temps
+// Factorisation par PoserAuSol et PoserSurTable (ordre Translate * Scale).
 // =============================================================================
-
-#include "NKPlatform/NkPlatformDetect.h"
 #include "NKWindow/NKMain.h"
 #include "NKWindow/Core/NkWindow.h"
 #include "NKWindow/Core/NkWindowConfig.h"
 #include "NKEvent/NkWindowEvent.h"
 #include "NKEvent/NkKeyboardEvent.h"
 #include "NKTime/NkTime.h"
-#include "NKLogger/NkLog.h"
 
 #include "NKRHI/Core/NkDeviceFactory.h"
+#include "NKRHI/Core/NkGraphicsApi.h"
 #include "NKRenderer/NkRenderer.h"
 #include "NKRenderer/Core/NkCamera.h"
+#include "NKRenderer/Core/NkTextureLibrary.h"
 #include "NKRenderer/Mesh/NkMeshSystem.h"
 #include "NKRenderer/Tools/Render3D/NkRender3D.h"
-#include "Commun/NkTutoCapture.h"
+#include "NKRenderer/Tools/Offscreen/NkOffscreenTarget.h"
+
+#include <cstdlib>
 
 using namespace nkentseu;
 using namespace nkentseu::renderer;
@@ -28,42 +28,19 @@ static void ConfigureAppData(NkAppData &d) {
 }
 NK_REGISTER_ENTRY_APPDATA_UPDATER(ConfigureAppData)
 
-struct ObjetPose {
-    NkMat4f transform;
-    NkAABB aabb;
-};
-
-// Fonction 1 : Poser directement un objet au sol (y = 0)
-inline ObjetPose PoserAuSol(NkVec3f taille, float32 x, float32 z) {
-    float32 centreY = taille.y * 0.5f;
-    NkVec3f c = {x, centreY, z};
-    ObjetPose res;
-    res.transform = NkMat4f::Translate(c) * NkMat4f::Scale(taille);
-    res.aabb = {
-        {c.x - taille.x * 0.5f, c.y - taille.y * 0.5f, c.z - taille.z * 0.5f},
-        {c.x + taille.x * 0.5f, c.y + taille.y * 0.5f, c.z + taille.z * 0.5f}
-    };
-    return res;
+NkMat4f PoserAuSol(NkVec3f taille, float x, float z) {
+    return NkMat4f::Translate({x, taille.y * 0.5f, z}) * NkMat4f::Scale(taille);
 }
 
-// Fonction 2 : Poser un objet sur une surface horizontale située à hauteurBase (ex: plateau de table à 0.75m)
-inline ObjetPose PoserSur(float32 hauteurBase, NkVec3f taille, float32 x, float32 z) {
-    float32 centreY = hauteurBase + (taille.y * 0.5f);
-    NkVec3f c = {x, centreY, z};
-    ObjetPose res;
-    res.transform = NkMat4f::Translate(c) * NkMat4f::Scale(taille);
-    res.aabb = {
-        {c.x - taille.x * 0.5f, centreY - taille.y * 0.5f, c.z - taille.z * 0.5f},
-        {c.x + taille.x * 0.5f, centreY + taille.y * 0.5f, c.z + taille.z * 0.5f}
-    };
-    return res;
+NkMat4f PoserSurTable(NkVec3f taille, float x, float z) {
+    return NkMat4f::Translate({x, 0.75f + taille.y * 0.5f, z}) * NkMat4f::Scale(taille);
 }
 
 int nkmain(const NkEntryState &state) {
     (void)state;
 
     NkWindowConfig winCfg;
-    winCfg.title = "Exo 24 — Deux fonctions qui vous feront gagner du temps";
+    winCfg.title = "Chapitre 04 - PoserAuSol et PoserSurTable";
     winCfg.width = 1280;
     winCfg.height = 720;
     winCfg.centered = true;
@@ -74,8 +51,8 @@ int nkmain(const NkEntryState &state) {
 
     NkDeviceInitInfo devInfo{};
     devInfo.surface = window.GetSurfaceDesc();
-    devInfo.width = (uint32)window.GetSize().width;
-    devInfo.height = (uint32)window.GetSize().height;
+    devInfo.width = static_cast<uint32>(window.GetSize().width);
+    devInfo.height = static_cast<uint32>(window.GetSize().height);
 
     NkIDevice *device = NkDeviceFactory::CreateAutoDetect(devInfo);
     if (!device || !device->IsValid()) {
@@ -83,7 +60,12 @@ int nkmain(const NkEntryState &state) {
         return 2;
     }
 
-    NkRendererConfig cfg = NkRendererConfig::ForGame(devInfo.api, devInfo.width, devInfo.height);
+    NkRendererConfig cfg;
+    cfg.api = device->GetApi();
+    cfg.width = devInfo.width;
+    cfg.height = devInfo.height;
+    cfg.subsystems = NK_SS_RENDER3D | NK_SS_SHADOW;
+
     NkRenderer *renderer = NkRenderer::Create(device, cfg);
     if (!renderer || !renderer->Initialize()) {
         NkRenderer::Destroy(renderer);
@@ -92,12 +74,14 @@ int nkmain(const NkEntryState &state) {
         return 3;
     }
 
-    NkRender3D *r3d = renderer->GetRender3D();
-    NkMeshHandle meshCube = renderer->GetMeshSystem()->GetCube();
+    NkRender3D *rendu3d = renderer->GetRender3D();
+    rendu3d->SetIBLStrength(0.55f);
+    NkMeshHandle cube = renderer->GetMeshSystem()->GetCube();
+    NkMeshHandle plan = renderer->GetMeshSystem()->GetPlane();
 
-    bool running = true;
     uint32 W = devInfo.width;
     uint32 H = devInfo.height;
+    bool running = true;
     NkEventSystem &events = NkEvents();
 
     events.AddEventCallback<NkWindowCloseEvent>([&](NkWindowCloseEvent *) { running = false; });
@@ -105,114 +89,150 @@ int nkmain(const NkEntryState &state) {
         if (e->GetKey() == NkKey::NK_ESCAPE) running = false;
     });
     events.AddEventCallback<NkWindowResizeEvent>([&](NkWindowResizeEvent *e) {
-        uint32 w = (uint32)e->GetWidth(), h = (uint32)e->GetHeight();
+        const uint32 w = static_cast<uint32>(e->GetWidth());
+        const uint32 h = static_cast<uint32>(e->GetHeight());
         if (w > 0 && h > 0 && (w != W || h != H)) {
-            W = w; H = h;
+            W = w;
+            H = h;
             renderer->OnResize(w, h);
         }
     });
 
-    NkClock clock;
-    float32 totalTime = 0.0f;
-    tuto::NkTutoCapture capture;
+    const char *capEnv = std::getenv("NK_CAPTURE");
+    const uint32 capFrame = (capEnv && *capEnv) ? static_cast<uint32>(std::atoi(capEnv)) : 0u;
+    const char *capPath = std::getenv("NK_CAPTURE_PATH");
+    if (!capPath || !*capPath) capPath = "poser.png";
 
-    // Paramètres géométriques
-    const float32 tableX = 0.20f;
-    const float32 tableZ = -0.10f;
-    const NkVec3f dimPlateau = {1.30f, 0.05f, 0.75f};
-    const float32 hauteurTable = 0.75f;
-    const float32 hauteurPieds = hauteurTable - dimPlateau.y; // 0.70m
-    const NkVec3f dimPied = {0.06f, hauteurPieds, 0.06f};
+    NkOffscreenTarget cibleCapture;
+    bool captureArmee = false;
+    uint32 nbImages = 0;
 
-    const float32 legOffsetX = (dimPlateau.x * 0.5f) - (dimPied.x * 0.5f) - 0.03f;
-    const float32 legOffsetZ = (dimPlateau.z * 0.5f) - (dimPied.z * 0.5f) - 0.03f;
+    const float tableX = 0.60f;
+    const float tableZ = 0.70f;
+    const float dxPied = 1.20f * 0.5f - 0.06f * 0.5f;
+    const float dzPied = 0.80f * 0.5f - 0.06f * 0.5f;
+    const float zPorte = (-2.05f + 0.05f - 0.01f) + 0.005f;
+    const float xFenetre = (-2.05f + 0.05f - 0.01f) + 0.005f;
 
-    const NkVec3f dimBoite = {0.22f, 0.16f, 0.22f};
-    const NkVec3f dimLivre = {0.28f, 0.04f, 0.20f};
+    NkClock horloge;
+    float32 temps = 0.f;
 
     while (running && window.IsOpen()) {
         events.PollEvents();
         if (!running) break;
-        if (capture.Etape(renderer, device, W, H)) break;
 
-        float32 dt = clock.Tick().delta;
-        totalTime = capture.Temps(totalTime + dt);
+        if (capFrame > 0 && !captureArmee && nbImages + 3 >= capFrame) {
+            NkOffscreenDesc od;
+            od.width = W;
+            od.height = H;
+            od.hasDepth = false;
+            od.colorFmt = NkGPUFormat::NK_RGBA8_UNORM;
+            od.readback = true;
+            od.name = "capture_poser";
+            if (cibleCapture.Init(device, renderer->GetTextures(), od)) {
+                renderer->SetFinalColorTarget(renderer->GetTextures()->GetRHIHandle(cibleCapture.GetColorResult()));
+                captureArmee = true;
+            }
+        }
 
+        temps += horloge.Tick().delta;
         if (!renderer->BeginFrame()) continue;
 
         NkCamera3DData camData;
-        camData.up = {0.0f, 1.0f, 0.0f};
-        camData.fovY = 55.0f;
-        camData.aspect = (float32)W / (float32)H;
+        camData.up = {0.f, 1.f, 0.f};
+        camData.fovY = 68.f;
+        camData.aspect = static_cast<float32>(W) / static_cast<float32>(H);
         camData.nearPlane = 0.05f;
-        camData.farPlane = 100.0f;
+        camData.farPlane = 200.f;
 
         NkCamera3D camera(camData);
-        camera.SetPosition({1.10f, 1.50f, 1.90f});
-        camera.SetTarget({tableX, 0.65f, tableZ});
+        camera.SetPosition({-0.85f, 1.55f, -0.85f});
+        camera.SetTarget({tableX - 0.10f, 0.60f, tableZ});
 
         NkSceneContext sctx;
         sctx.camera = camera;
-        sctx.time = totalTime;
+        sctx.time = temps;
 
-        NkLightDesc sun;
-        sun.type = NkLightType::NK_DIRECTIONAL;
-        sun.direction = {-0.5f, -0.8f, -0.3f};
-        sun.color = {1.0f, 0.97f, 0.92f};
-        sun.intensity = 2.7f;
-        sun.castShadow = true;
-        sctx.lights.PushBack(sun);
+        NkLightDesc soleil;
+        soleil.type = NkLightType::NK_DIRECTIONAL;
+        soleil.direction = {-0.4f, -1.f, -0.3f};
+        soleil.color = {1.f, 0.95f, 0.85f};
+        soleil.intensity = 2.6f;
+        soleil.castShadow = true;
+        sctx.lights.PushBack(soleil);
 
-        r3d->BeginScene(sctx);
+        rendu3d->BeginScene(sctx);
 
-        auto submitPose = [&](const ObjetPose &op, NkVec3f tint, float32 roughness, bool shadow = true) {
+        auto soumettre = [&](const NkMat4f &matrice, NkVec3f teinte, float32 rugosite, bool ombre = true) {
             NkDrawCall3D dc;
-            dc.mesh = meshCube;
-            dc.transform = op.transform;
-            dc.aabb = op.aabb;
-            dc.tint = tint;
-            dc.roughness = roughness;
-            dc.castShadow = shadow;
-            r3d->Submit(dc);
+            dc.mesh = cube;
+            dc.transform = matrice;
+            dc.aabb = NkAABB::Unit().Transformed(matrice);
+            dc.tint = teinte;
+            dc.roughness = rugosite;
+            dc.castShadow = ombre;
+            rendu3d->Submit(dc);
         };
 
-        // 1. Sol (4m x 4m)
+        // Sol (plan posé à y = 0) et plafond (à y = 2,50 m)
         {
-            NkDrawCall3D dc;
-            dc.mesh = meshCube;
-            dc.transform = NkMat4f::Translate({0.0f, -0.05f, 0.0f}) * NkMat4f::Scale({4.0f, 0.10f, 4.0f});
-            dc.aabb = {{-2.0f, -0.10f, -2.0f}, {2.0f, 0.0f, 2.0f}};
-            dc.tint = {0.35f, 0.36f, 0.40f};
-            dc.roughness = 0.8f;
-            dc.castShadow = false;
-            r3d->Submit(dc);
+            NkDrawCall3D sol;
+            sol.mesh = plan;
+            sol.transform = NkMat4f::Translate({0.f, 0.f, 0.f}) * NkMat4f::Scale({4.f, 1.f, 4.f});
+            sol.aabb = {{-2.f, -0.01f, -2.f}, {2.f, 0.01f, 2.f}};
+            sol.tint = {0.42f, 0.39f, 0.35f};
+            sol.roughness = 0.85f;
+            sol.castShadow = false;
+            rendu3d->Submit(sol);
         }
+        soumettre(NkMat4f::Translate({0.f, 2.55f, 0.f}) * NkMat4f::Scale({4.2f, 0.10f, 4.2f}),
+                  {0.82f, 0.81f, 0.78f}, 0.90f, false);
 
-        // 2. Murs posés au sol avec PoserAuSol
-        submitPose(PoserAuSol({4.0f, 2.50f, 0.10f}, 0.0f, -2.0f), {0.72f, 0.74f, 0.76f}, 0.7f, true);
-        submitPose(PoserAuSol({0.10f, 2.50f, 4.0f}, -2.0f, 0.0f), {0.70f, 0.72f, 0.74f}, 0.7f, true);
+        // Tout ce qui repose sur le sol passe par PoserAuSol : murs, porte, pieds et caisse
+        soumettre(PoserAuSol({4.2f, 2.50f, 0.10f},  0.00f, -2.05f), {0.72f, 0.70f, 0.66f}, 0.75f, false);
+        soumettre(PoserAuSol({4.2f, 2.50f, 0.10f},  0.00f,  2.05f), {0.72f, 0.70f, 0.66f}, 0.75f, false);
+        soumettre(PoserAuSol({0.10f, 2.50f, 4.00f}, -2.05f, 0.00f), {0.64f, 0.67f, 0.71f}, 0.75f, false);
+        soumettre(PoserAuSol({0.10f, 2.50f, 4.00f},  2.05f, 0.00f), {0.68f, 0.64f, 0.58f}, 0.75f, false);
 
-        // 3. Pieds de la table posés au sol avec PoserAuSol
-        submitPose(PoserAuSol(dimPied, tableX - legOffsetX, tableZ - legOffsetZ), {0.25f, 0.17f, 0.10f}, 0.6f, true);
-        submitPose(PoserAuSol(dimPied, tableX + legOffsetX, tableZ - legOffsetZ), {0.25f, 0.17f, 0.10f}, 0.6f, true);
-        submitPose(PoserAuSol(dimPied, tableX - legOffsetX, tableZ + legOffsetZ), {0.25f, 0.17f, 0.10f}, 0.6f, true);
-        submitPose(PoserAuSol(dimPied, tableX + legOffsetX, tableZ + legOffsetZ), {0.25f, 0.17f, 0.10f}, 0.6f, true);
+        soumettre(PoserAuSol({0.90f, 2.00f, 0.02f}, -0.70f, zPorte), {0.42f, 0.24f, 0.12f}, 0.55f, false);
 
-        // 4. Plateau de la table posé sur le sommet des pieds (hauteurPieds = 0.70m)
-        submitPose(PoserSur(hauteurPieds, dimPlateau, tableX, tableZ), {0.68f, 0.45f, 0.28f}, 0.5f, true);
+        // Fenêtres à 1,40 m du sol
+        soumettre(NkMat4f::Translate({xFenetre, 1.40f, -0.90f}) * NkMat4f::Scale({0.02f, 1.00f, 1.20f}),
+                  {0.48f, 0.74f, 0.92f}, 0.25f, false);
+        soumettre(NkMat4f::Translate({xFenetre, 1.40f,  0.90f}) * NkMat4f::Scale({0.02f, 1.00f, 1.20f}),
+                  {0.48f, 0.74f, 0.92f}, 0.25f, false);
 
-        // 5. Objets posés sur la table avec PoserSur(hauteurTable = 0.75m)
-        submitPose(PoserSur(hauteurTable, dimBoite, tableX - 0.25f, tableZ), {0.18f, 0.45f, 0.65f}, 0.4f, true);
-        submitPose(PoserSur(hauteurTable, dimLivre, tableX + 0.25f, tableZ + 0.05f), {0.75f, 0.25f, 0.22f}, 0.5f, true);
+        // Pieds de la table posés au sol + plateau à 0,725 m
+        soumettre(PoserAuSol({0.06f, 0.70f, 0.06f}, tableX - dxPied, tableZ - dzPied), {0.36f, 0.22f, 0.11f}, 0.65f, true);
+        soumettre(PoserAuSol({0.06f, 0.70f, 0.06f}, tableX + dxPied, tableZ - dzPied), {0.36f, 0.22f, 0.11f}, 0.65f, true);
+        soumettre(PoserAuSol({0.06f, 0.70f, 0.06f}, tableX - dxPied, tableZ + dzPied), {0.36f, 0.22f, 0.11f}, 0.65f, true);
+        soumettre(PoserAuSol({0.06f, 0.70f, 0.06f}, tableX + dxPied, tableZ + dzPied), {0.36f, 0.22f, 0.11f}, 0.65f, true);
+        soumettre(NkMat4f::Translate({tableX, 0.725f, tableZ}) * NkMat4f::Scale({1.20f, 0.05f, 0.80f}),
+                  {0.68f, 0.45f, 0.24f}, 0.55f, true);
+
+        // Caisse au sol (dimensions distinctes sur les 3 axes)
+        soumettre(PoserAuSol({0.38f, 0.34f, 0.28f}, -0.32f, 0.72f), {0.52f, 0.42f, 0.30f}, 0.70f, true);
+
+        // Deux objets aux trois dimensions distinctes posés sur la table (y_base = 0,75 m) via PoserSurTable
+        soumettre(PoserSurTable({0.32f, 0.06f, 0.22f}, tableX - 0.22f, tableZ - 0.04f), {0.80f, 0.22f, 0.18f}, 0.45f, true);
+        soumettre(PoserSurTable({0.18f, 0.24f, 0.14f}, tableX + 0.24f, tableZ + 0.06f), {0.16f, 0.54f, 0.78f}, 0.35f, true);
 
         renderer->Present();
         renderer->EndFrame();
-        capture.ImageRendue();
+        ++nbImages;
+
+        if (captureArmee && nbImages >= capFrame) {
+            device->WaitIdle();
+            cibleCapture.Capture(capPath);
+            renderer->SetFinalColorTarget(NkTextureHandle{});
+            cibleCapture.Shutdown();
+            break;
+        }
     }
 
     device->WaitIdle();
     NkRenderer::Destroy(renderer);
     NkDeviceFactory::Destroy(device);
     window.Close();
-    return capture.CodeDeSortie(0);
+    return 0;
 }

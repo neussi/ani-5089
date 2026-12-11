@@ -1,24 +1,25 @@
 // =============================================================================
-// Exercice 22 : La porte et les fenêtres
-// UE-ANI-IA-5049 — Coder pour la VR, XR et AR III
-// Implémentation réelle avec le moteur Nkentseu (NKWindow, NKRHI, NKRenderer)
+// Chapitre 04 — Exercice 22 : La porte et les fenêtres
+// Porte sur le mur du fond (z < 0) et deux fenêtres sur le mur de gauche (x < 0),
+// avancées de 5 mm par rapport à la face intérieure de chaque mur contre le Z-fighting.
 // =============================================================================
-
-#include "NKPlatform/NkPlatformDetect.h"
 #include "NKWindow/NKMain.h"
 #include "NKWindow/Core/NkWindow.h"
 #include "NKWindow/Core/NkWindowConfig.h"
 #include "NKEvent/NkWindowEvent.h"
 #include "NKEvent/NkKeyboardEvent.h"
 #include "NKTime/NkTime.h"
-#include "NKLogger/NkLog.h"
 
 #include "NKRHI/Core/NkDeviceFactory.h"
+#include "NKRHI/Core/NkGraphicsApi.h"
 #include "NKRenderer/NkRenderer.h"
 #include "NKRenderer/Core/NkCamera.h"
+#include "NKRenderer/Core/NkTextureLibrary.h"
 #include "NKRenderer/Mesh/NkMeshSystem.h"
 #include "NKRenderer/Tools/Render3D/NkRender3D.h"
-#include "Commun/NkTutoCapture.h"
+#include "NKRenderer/Tools/Offscreen/NkOffscreenTarget.h"
+
+#include <cstdlib>
 
 using namespace nkentseu;
 using namespace nkentseu::renderer;
@@ -31,9 +32,8 @@ NK_REGISTER_ENTRY_APPDATA_UPDATER(ConfigureAppData)
 int nkmain(const NkEntryState &state) {
     (void)state;
 
-    // 1. Fenêtre
     NkWindowConfig winCfg;
-    winCfg.title = "Exo 22 — La porte et les fenetres";
+    winCfg.title = "Chapitre 04 - La porte et les fenetres";
     winCfg.width = 1280;
     winCfg.height = 720;
     winCfg.centered = true;
@@ -42,11 +42,10 @@ int nkmain(const NkEntryState &state) {
     NkWindow window(winCfg);
     if (!window.IsValid()) return 1;
 
-    // 2. Device GPU
     NkDeviceInitInfo devInfo{};
     devInfo.surface = window.GetSurfaceDesc();
-    devInfo.width = (uint32)window.GetSize().width;
-    devInfo.height = (uint32)window.GetSize().height;
+    devInfo.width = static_cast<uint32>(window.GetSize().width);
+    devInfo.height = static_cast<uint32>(window.GetSize().height);
 
     NkIDevice *device = NkDeviceFactory::CreateAutoDetect(devInfo);
     if (!device || !device->IsValid()) {
@@ -54,8 +53,12 @@ int nkmain(const NkEntryState &state) {
         return 2;
     }
 
-    // 3. Renderer
-    NkRendererConfig cfg = NkRendererConfig::ForGame(devInfo.api, devInfo.width, devInfo.height);
+    NkRendererConfig cfg;
+    cfg.api = device->GetApi();
+    cfg.width = devInfo.width;
+    cfg.height = devInfo.height;
+    cfg.subsystems = NK_SS_RENDER3D | NK_SS_SHADOW;
+
     NkRenderer *renderer = NkRenderer::Create(device, cfg);
     if (!renderer || !renderer->Initialize()) {
         NkRenderer::Destroy(renderer);
@@ -64,12 +67,14 @@ int nkmain(const NkEntryState &state) {
         return 3;
     }
 
-    NkRender3D *r3d = renderer->GetRender3D();
-    NkMeshHandle meshCube = renderer->GetMeshSystem()->GetCube();
+    NkRender3D *rendu3d = renderer->GetRender3D();
+    rendu3d->SetIBLStrength(0.55f);
+    NkMeshHandle cube = renderer->GetMeshSystem()->GetCube();
+    NkMeshHandle plan = renderer->GetMeshSystem()->GetPlane();
 
-    bool running = true;
     uint32 W = devInfo.width;
     uint32 H = devInfo.height;
+    bool running = true;
     NkEventSystem &events = NkEvents();
 
     events.AddEventCallback<NkWindowCloseEvent>([&](NkWindowCloseEvent *) { running = false; });
@@ -77,152 +82,146 @@ int nkmain(const NkEntryState &state) {
         if (e->GetKey() == NkKey::NK_ESCAPE) running = false;
     });
     events.AddEventCallback<NkWindowResizeEvent>([&](NkWindowResizeEvent *e) {
-        uint32 w = (uint32)e->GetWidth(), h = (uint32)e->GetHeight();
+        const uint32 w = static_cast<uint32>(e->GetWidth());
+        const uint32 h = static_cast<uint32>(e->GetHeight());
         if (w > 0 && h > 0 && (w != W || h != H)) {
-            W = w; H = h;
+            W = w;
+            H = h;
             renderer->OnResize(w, h);
         }
     });
 
-    NkClock clock;
-    float32 totalTime = 0.0f;
-    tuto::NkTutoCapture capture;
+    const char *capEnv = std::getenv("NK_CAPTURE");
+    const uint32 capFrame = (capEnv && *capEnv) ? static_cast<uint32>(std::atoi(capEnv)) : 0u;
+    const char *capPath = std::getenv("NK_CAPTURE_PATH");
+    if (!capPath || !*capPath) capPath = "ouvertures.png";
 
-    // Décalage pour éliminer le Z-fighting (5 mm vers l'intérieur)
-    const float32 offset = 0.005f;
+    NkOffscreenTarget cibleCapture;
+    bool captureArmee = false;
+    uint32 nbImages = 0;
+
+    // Intérieur exact de 4,00 m x 4,00 m : murs de 0,10 m d'épaisseur centrés à ±2,05 m
+    // -> face intérieure du mur du fond à z = -2,05 + 0,05 = -2,00 m
+    // -> face intérieure du mur de gauche à x = -2,05 + 0,05 = -2,00 m
+    const float32 epaisseurMur = 0.10f;
+    const float32 zMurFond = -2.05f;
+    const float32 zMurEntree = 2.05f;
+    const float32 xMurGauche = -2.05f;
+    const float32 xMurDroite = 2.05f;
+
+    const float32 faceIntFond = zMurFond + epaisseurMur * 0.5f;
+    const float32 faceIntGauche = xMurGauche + epaisseurMur * 0.5f;
+
+    const float32 epaisseurPanneau = 0.02f;
+    // Décalage de 0,005 m (5 mm) vers l'intérieur depuis la position coplanaire
+    const float32 decalage = 0.005f;
+
+    NkClock horloge;
+    float32 temps = 0.f;
 
     while (running && window.IsOpen()) {
         events.PollEvents();
         if (!running) break;
-        if (capture.Etape(renderer, device, W, H)) break;
 
-        float32 dt = clock.Tick().delta;
-        totalTime = capture.Temps(totalTime + dt);
+        if (capFrame > 0 && !captureArmee && nbImages + 3 >= capFrame) {
+            NkOffscreenDesc od;
+            od.width = W;
+            od.height = H;
+            od.hasDepth = false;
+            od.colorFmt = NkGPUFormat::NK_RGBA8_UNORM;
+            od.readback = true;
+            od.name = "capture_ouvertures";
+            if (cibleCapture.Init(device, renderer->GetTextures(), od)) {
+                renderer->SetFinalColorTarget(renderer->GetTextures()->GetRHIHandle(cibleCapture.GetColorResult()));
+                captureArmee = true;
+            }
+        }
 
+        temps += horloge.Tick().delta;
         if (!renderer->BeginFrame()) continue;
 
-        // Caméra orientée vers le mur du fond et le mur gauche pour voir la porte et les fenêtres
         NkCamera3DData camData;
-        camData.up = {0.0f, 1.0f, 0.0f};
-        camData.fovY = 65.0f;
-        camData.aspect = (float32)W / (float32)H;
+        camData.up = {0.f, 1.f, 0.f};
+        camData.fovY = 72.f;
+        camData.aspect = static_cast<float32>(W) / static_cast<float32>(H);
         camData.nearPlane = 0.05f;
-        camData.farPlane = 100.0f;
+        camData.farPlane = 200.f;
 
         NkCamera3D camera(camData);
-        camera.SetPosition({1.20f, 1.45f, 1.30f});
-        camera.SetTarget({-0.60f, 1.20f, -1.50f});
+        camera.SetPosition({1.45f, 1.70f, 1.55f});
+        camera.SetTarget({-1.05f, 1.25f, -1.05f});
 
         NkSceneContext sctx;
         sctx.camera = camera;
-        sctx.time = totalTime;
+        sctx.time = temps;
 
-        NkLightDesc sun;
-        sun.type = NkLightType::NK_DIRECTIONAL;
-        sun.direction = {-0.4f, -0.8f, -0.5f};
-        sun.color = {1.0f, 0.95f, 0.85f};
-        sun.intensity = 2.8f;
-        sun.castShadow = true;
-        sctx.lights.PushBack(sun);
+        NkLightDesc soleil;
+        soleil.type = NkLightType::NK_DIRECTIONAL;
+        soleil.direction = {-0.4f, -1.f, -0.3f};
+        soleil.color = {1.f, 0.95f, 0.85f};
+        soleil.intensity = 2.6f;
+        soleil.castShadow = true;
+        sctx.lights.PushBack(soleil);
 
-        r3d->BeginScene(sctx);
+        rendu3d->BeginScene(sctx);
 
-        // --- 1. Salle (Sol, Plafond, Murs) ---
-        // Sol
-        {
+        auto soumettreCube = [&](NkVec3f centre, NkVec3f taille, NkVec3f teinte, float32 rugosite, bool ombre = true) {
             NkDrawCall3D dc;
-            dc.mesh = meshCube;
-            dc.transform = NkMat4f::Translate({0.0f, -0.05f, 0.0f}) * NkMat4f::Scale({4.0f, 0.10f, 4.0f});
-            dc.aabb = {{-2.0f, -0.10f, -2.0f}, {2.0f, 0.0f, 2.0f}};
-            dc.tint = {0.35f, 0.35f, 0.38f};
-            dc.roughness = 0.8f;
-            dc.castShadow = false;
-            r3d->Submit(dc);
-        }
-        // Plafond
-        {
-            NkDrawCall3D dc;
-            dc.mesh = meshCube;
-            dc.transform = NkMat4f::Translate({0.0f, 2.55f, 0.0f}) * NkMat4f::Scale({4.0f, 0.10f, 4.0f});
-            dc.aabb = {{-2.0f, 2.50f, -2.0f}, {2.0f, 2.60f, 2.0f}};
-            dc.tint = {0.80f, 0.80f, 0.82f};
-            dc.roughness = 0.9f;
-            r3d->Submit(dc);
-        }
-        // Mur fond (z = -2.0m)
-        {
-            NkDrawCall3D dc;
-            dc.mesh = meshCube;
-            dc.transform = NkMat4f::Translate({0.0f, 1.25f, -2.0f}) * NkMat4f::Scale({4.0f, 2.50f, 0.10f});
-            dc.aabb = {{-2.0f, 0.0f, -2.05f}, {2.0f, 2.50f, -1.95f}};
-            dc.tint = {0.70f, 0.72f, 0.75f};
-            dc.roughness = 0.7f;
-            r3d->Submit(dc);
-        }
-        // Mur gauche (x = -2.0m)
-        {
-            NkDrawCall3D dc;
-            dc.mesh = meshCube;
-            dc.transform = NkMat4f::Translate({-2.0f, 1.25f, 0.0f}) * NkMat4f::Scale({0.10f, 2.50f, 4.0f});
-            dc.aabb = {{-2.05f, 0.0f, -2.0f}, {-1.95f, 2.50f, 2.0f}};
-            dc.tint = {0.60f, 0.63f, 0.67f};
-            dc.roughness = 0.7f;
-            r3d->Submit(dc);
-        }
+            dc.mesh = cube;
+            dc.transform = NkMat4f::Translate(centre) * NkMat4f::Scale(taille);
+            dc.aabb = NkAABB::Unit().Transformed(dc.transform);
+            dc.tint = teinte;
+            dc.roughness = rugosite;
+            dc.castShadow = ombre;
+            rendu3d->Submit(dc);
+        };
 
-        // --- 2. Porte (posée sur mur fond à z = -2.0 + offset) ---
-        // Largeur = 0.90m, Hauteur = 2.00m, Épaisseur = 0.02m
-        // Posée au sol (centre y = 1.00m), x = -0.70m
+        // Sol (plan 4 m x 4 m à y = 0) et plafond (y = 2,50 m)
         {
-            NkDrawCall3D dc;
-            dc.mesh = meshCube;
-            float px = -0.70f, py = 1.00f, pz = -2.00f + offset;
-            dc.transform = NkMat4f::Translate({px, py, pz}) * NkMat4f::Scale({0.90f, 2.00f, 0.02f});
-            dc.aabb = {{px - 0.45f, 0.0f, pz - 0.01f}, {px + 0.45f, 2.0f, pz + 0.01f}};
-            dc.tint = {0.45f, 0.25f, 0.12f}; // Teinte bois chêne
-            dc.roughness = 0.5f;
-            dc.castShadow = true;
-            r3d->Submit(dc);
+            NkDrawCall3D sol;
+            sol.mesh = plan;
+            sol.transform = NkMat4f::Translate({0.f, 0.f, 0.f}) * NkMat4f::Scale({4.f, 1.f, 4.f});
+            sol.aabb = {{-2.f, -0.01f, -2.f}, {2.f, 0.01f, 2.f}};
+            sol.tint = {0.42f, 0.39f, 0.35f};
+            sol.roughness = 0.85f;
+            sol.castShadow = false;
+            rendu3d->Submit(sol);
         }
+        soumettreCube({0.f, 2.55f, 0.f}, {4.2f, 0.10f, 4.2f}, {0.82f, 0.81f, 0.78f}, 0.90f, false);
 
-        // --- 3. Deux Fenêtres (sur mur gauche à x = -2.0 + offset) ---
-        // Largeur = 1.20m (axe z), Hauteur = 1.00m (axe y), Épaisseur = 0.02m (axe x)
-        // Allège à 0.90m -> centre y = 0.90 + 0.50 = 1.40m
-        // Fenêtre 1 (z = -0.70m)
-        {
-            NkDrawCall3D dc;
-            dc.mesh = meshCube;
-            float fx = -2.00f + offset, fy = 1.40f, fz = -0.70f;
-            dc.transform = NkMat4f::Translate({fx, fy, fz}) * NkMat4f::Scale({0.02f, 1.00f, 1.20f});
-            dc.aabb = {{fx - 0.01f, fy - 0.50f, fz - 0.60f}, {fx + 0.01f, fy + 0.50f, fz + 0.60f}};
-            dc.tint = {0.65f, 0.82f, 0.92f}; // Vitrage bleuté
-            dc.roughness = 0.2f;
-            dc.metallic = 0.1f;
-            dc.castShadow = true;
-            r3d->Submit(dc);
-        }
-        // Fenêtre 2 (z = +0.70m)
-        {
-            NkDrawCall3D dc;
-            dc.mesh = meshCube;
-            float fx = -2.00f + offset, fy = 1.40f, fz = +0.70f;
-            dc.transform = NkMat4f::Translate({fx, fy, fz}) * NkMat4f::Scale({0.02f, 1.00f, 1.20f});
-            dc.aabb = {{fx - 0.01f, fy - 0.50f, fz - 0.60f}, {fx + 0.01f, fy + 0.50f, fz + 0.60f}};
-            dc.tint = {0.65f, 0.82f, 0.92f};
-            dc.roughness = 0.2f;
-            dc.metallic = 0.1f;
-            dc.castShadow = true;
-            r3d->Submit(dc);
-        }
+        // Quatre murs entourant l'intérieur 4 m x 4 m, hauteur 2,50 m
+        soumettreCube({0.f, 1.25f, zMurFond}, {4.2f, 2.50f, epaisseurMur}, {0.72f, 0.70f, 0.66f}, 0.75f, true);
+        soumettreCube({0.f, 1.25f, zMurEntree}, {4.2f, 2.50f, epaisseurMur}, {0.72f, 0.70f, 0.66f}, 0.75f, false);
+        soumettreCube({xMurGauche, 1.25f, 0.f}, {epaisseurMur, 2.50f, 4.0f}, {0.64f, 0.67f, 0.71f}, 0.75f, true);
+        soumettreCube({xMurDroite, 1.25f, 0.f}, {epaisseurMur, 2.50f, 4.0f}, {0.68f, 0.64f, 0.58f}, 0.75f, true);
+
+        // Porte : 0,90 m de large, 2,00 m de haut, 0,02 m d'épaisseur, posée au sol (y = 1,00), x = -0,70
+        // Position coplanaire (face avant sur faceIntFond) : faceIntFond - epaisseurPanneau * 0.5f
+        const float32 zPorte = (faceIntFond - epaisseurPanneau * 0.5f) + decalage;
+        soumettreCube({-0.70f, 1.00f, zPorte}, {0.90f, 2.00f, epaisseurPanneau}, {0.42f, 0.24f, 0.12f}, 0.55f, false);
+
+        // Deux fenêtres : 1,20 m de large (en z), 1,00 m de haut (en y), 0,02 m d'épaisseur (en x)
+        // Dans le mur de gauche, centrées en z = -0,90 et z = +0,90, centre à y = 1,40 m du sol
+        const float32 xFenetre = (faceIntGauche - epaisseurPanneau * 0.5f) + decalage;
+        soumettreCube({xFenetre, 1.40f, -0.90f}, {epaisseurPanneau, 1.00f, 1.20f}, {0.48f, 0.74f, 0.92f}, 0.25f, false);
+        soumettreCube({xFenetre, 1.40f,  0.90f}, {epaisseurPanneau, 1.00f, 1.20f}, {0.48f, 0.74f, 0.92f}, 0.25f, false);
 
         renderer->Present();
         renderer->EndFrame();
-        capture.ImageRendue();
+        ++nbImages;
+
+        if (captureArmee && nbImages >= capFrame) {
+            device->WaitIdle();
+            cibleCapture.Capture(capPath);
+            renderer->SetFinalColorTarget(NkTextureHandle{});
+            cibleCapture.Shutdown();
+            break;
+        }
     }
 
     device->WaitIdle();
     NkRenderer::Destroy(renderer);
     NkDeviceFactory::Destroy(device);
     window.Close();
-    return capture.CodeDeSortie(0);
+    return 0;
 }

@@ -1,7 +1,6 @@
-One by one: 100 cubes, 100 drawCalls, 59.9 fps
+Un par un : 500 cubes, 3020 drawCalls, 42.5 img/s
 
-Grouped: 1 drawCalls, 58.1 fps, 800 cubes
+Groupés : 44 drawCalls, 62.2 img/s (pour 500 cubes), nouveau seuil : 2000 cubes (116 drawCalls, 47.3 img/s)
 
-Found:
-La structure de dessin instancie NkDrawCallInstanced et la methode SubmitInstanced,
-declarees dans les fichiers d'en-tete NKRendererTypes.h et NkRender3D.h.
+Trouvé :
+La méthode NkRender3D::SubmitInstanced(const NkDrawCallInstanced &dc), déclarée dans l'en-tête Kernel/Runtime/NKRenderer/src/NKRenderer/Tools/Render3D/NkRender3D.h, qui prend la structure NkDrawCallInstanced (contenant le maillage, les tableaux transforms et tints ainsi que la boîte englobante monde aabb du lot), déclarée dans Kernel/Runtime/NKRenderer/src/NKRenderer/Core/NkRendererTypes.h.

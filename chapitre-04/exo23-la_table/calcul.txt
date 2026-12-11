@@ -1,5 +1,9 @@
-Top:
-La face supérieure du plateau est à 0.75 m du sol et le plateau a une épaisseur de 5 cm (0.05 m). Le cube du moteur étant centré sur son origine, la coordonnée y de son centre se situe exactement à la moitié de son épaisseur en dessous de la face supérieure : y = 0.75 - (0.05 / 2) = 0.75 - 0.025 = 0.725 m. (Ou de manière équivalente depuis le dessous du plateau : y = 0.70 + 0.025 = 0.725 m).
+Plateau :
+Le dessus du plateau est à 0,75 m du sol et son épaisseur vaut 5 cm, soit 0,05 m. Comme le cube unitaire du moteur va de -0,5 à +0,5 et garde son centre à l'origine après mise à l'échelle, le centre du plateau doit se situer à une demi-épaisseur sous sa face supérieure :
+y_centre_plateau = 0,75 - (0,05 / 2) = 0,75 - 0,025 = 0,725 m.
 
-Legs:
-Les pieds partent du sol (y = 0 m) et s'arrêtent sous la face inférieure du plateau (y = 0.75 - 0.05 = 0.70 m). La hauteur totale des pieds est donc : h = 0.75 - 0.05 = 0.70 m (70 cm). Le cube représentant chaque pied étant centré sur son origine locale, la coordonnée y du centre des pieds est située à mi-hauteur au-dessus du sol : y = 0.70 / 2 = 0.35 m.
+Pieds :
+Chaque pied part du sol (y = 0 m) et monte jusqu'au dessous du plateau (0,75 - 0,05 = 0,70 m), sans traverser le plateau. La hauteur des pieds vaut donc :
+hauteur_pieds = 0,75 - 0,05 = 0,70 m.
+Le cube mis à l'échelle (0,06 ; 0,70 ; 0,06) étant centré, le y du centre des quatre pieds vaut la moitié de leur hauteur :
+y_centre_pieds = 0,70 / 2 = 0,35 m.

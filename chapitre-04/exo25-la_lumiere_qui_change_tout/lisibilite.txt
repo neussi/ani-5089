@@ -1,11 +1,11 @@
-Direction:
-Valeur testee : (0.85 ; -0.20 ; -0.25).
-Le soleil rasant projette des ombres etirees sur toute la largeur du sol jusqu'au mur oppose. La piece gagne nettement en lisibilite volumetrique sur le relief des pieds de la table et l'encadrement des fenetres, car les aretes verticales detachent un fort contraste d'eclairement entre les faces directes et les faces d'ombre. En revanche, elle perd en lisibilite dans l'angle arriere gauche, completement plonge dans l'obscurite de l'ombre portee du mur lateral.
+Direction :
+Valeur essayée : direction (0,85 ; -0,35 ; -0,45), avec couleur (1 ; 0,95 ; 0,85), intensité 3 et castShadow = true inchangés.
+Avec ce soleil rasant venu de la droite et de l'avant, la salle gagne en lisibilité des volumes verticaux et de la séparation des plans : sur direction.png, le mur de gauche (+x) reçoit l'éclairage de plein fouet tandis que le mur du fond (-z) reste plus sombre, ce qui marque immédiatement l'arête verticale de l'angle de la pièce, et la tranche verticale du livre rouge ainsi que les faces éclairées des pieds de la table ressortent avec un fort écart de luminance. En contrepartie, la salle perd en lisibilité des positions au sol : l'ombre portée de la table, étirée en diagonale sur toute la largeur du tapis jusqu'à grimper sur le mur de gauche, ne se trouve plus à l'aplomb du plateau et renseigne moins directement sur l'emprise verticale exacte de la table au sol.
 
-Intensity:
-Valeur testee : 0.6 (au lieu de 3.0).
-Avec cette intensite reduite, la scene subit un affaiblissement drastique du gradient de luminance. La lisibilite de la profondeur est fortement degradee : les faces du plateau et le sol ont des teintes trop proches, ce qui rend l'estimation de la distance de la table par rapport au mur du fond confuse. L'attenuation des rebonds de clarte gomme les details de contact entre les pieds et le sol.
+Intensité :
+Valeur essayée : intensité 0,35, avec direction (-0,4 ; -1 ; -0,3), couleur (1 ; 0,95 ; 0,85) et castShadow = true inchangés.
+La salle perd fortement en lisibilité des distances, des reliefs et des contours : sur intensite.png, l'écart de luminance entre les faces éclairées et les faces à l'ombre s'effondre. Le dessus du plateau, la caisse posée au sol et le revêtement du sol présentent des valeurs sombres très proches, l'ombre portée sous la table se distingue à peine du sol environnant, et l'arête entre les deux murs du coin arrière devient presque indiscernable, ce qui rend l'appréciation des profondeurs plus lente et incertaine dans un casque.
 
-Shadows:
-Valeur testee : castShadow = false.
-La desactivation complete des ombres portees detruit toute sensation d'ancrage spatial. La lisibilite des contacts au sol est entierement perdue : les quatre pieds de la table semblent flotter au-dessus du sol sans que l'on puisse discerner s'ils touchent reellement la surface ou s'ils sont suspendus dans le vide. L'absence d'occlusion sous le plateau supprime la perception d'epaisseur et aplatit les volumes en simples surfaces 2D.
+Ombres :
+Valeur essayée : castShadow = false, avec direction (-0,4 ; -1 ; -0,3), couleur (1 ; 0,95 ; 0,85) et intensité 3 inchangées.
+La salle perd la quasi-totalité de sa lisibilité d'ancrage et de hauteur relative des objets : sur ombres.png, toute ombre portée a disparu sous la table, autour de la caisse au sol et sous les deux objets posés sur le plateau. Sans la tache sombre au sol ni l'assombrissement de contact au pied des quatre montants, rien n'indique à l'œil si les pieds de la table et la caisse touchent effectivement le sol à y = 0 ou s'ils flottent à dix centimètres au-dessus ; de même, sur le plateau, le livre rouge et le bloc bleu perdent leur repère de contact avec le bois.
